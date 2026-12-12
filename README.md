@@ -13,13 +13,10 @@
 
 ## News
 
-> [!note]
-> We're actively improving 4DAnyone. We recommend using the latest code.
-
+- **2026-11-16**: Added **4DGS reconstruction** and an **interactive web viewer**. See the [4DGS guide](docs/4dgs.md).
 - **2026-09-16**: Released a **GUI** for interactive inference and visualization.
 - **2026-09-05**: Reduced peak GPU memory below **24 GB**, enabling inference on consumer GPUs (RTX 4090).
 - **2026-09-02**: Released **4DAnyone-Turbo**, achieving a **5.58×** denoising speedup over 4DAnyone-Base.
-- **2026-08-28**: Achieved a **1.42×** end-to-end speedup and reduced peak GPU memory below **32 GB**.
 
 ## Installation
 
@@ -63,7 +60,7 @@ A compact 360° layout for basic coverage. Start here for an initial test.
 ```bash
 python inference.py \
     --video_path "data/source/pexels/2785536-uhd_2160_3840_25fps.mp4" \
-    --output_dir "data/fdanyone/pexels/2785536-uhd_2160_3840_25fps" \
+    --output_dir "data/4danyone/pexels/2785536-uhd_2160_3840_25fps" \
     --views_per_layer 6
 ```
 
@@ -76,7 +73,7 @@ A dense 360° layout with broad angular coverage, suitable for 4DGS reconstructi
 ```bash
 python inference.py \
     --video_path "data/source/pexels/2785536-uhd_2160_3840_25fps.mp4" \
-    --output_dir "data/fdanyone/pexels/2785536-uhd_2160_3840_25fps" \
+    --output_dir "data/4danyone/pexels/2785536-uhd_2160_3840_25fps" \
     --views_per_layer 24
 ```
 
@@ -89,7 +86,7 @@ This layout distributes views across three pitch rings for broader coverage, ena
 ```bash
 python inference.py \
     --video_path "data/source/pexels/2785536-uhd_2160_3840_25fps.mp4" \
-    --output_dir "data/fdanyone/pexels/2785536-uhd_2160_3840_25fps" \
+    --output_dir "data/4danyone/pexels/2785536-uhd_2160_3840_25fps" \
     --views_per_layer 16 --layer_pitches '[-10,15,35]'
 ```
 
@@ -102,11 +99,23 @@ A two-layer layout for dense coverage across the frontal 180° arc.
 ```bash
 python inference.py \
     --video_path "data/source/pexels/2785536-uhd_2160_3840_25fps.mp4" \
-    --output_dir "data/fdanyone/pexels/2785536-uhd_2160_3840_25fps" \
+    --output_dir "data/4danyone/pexels/2785536-uhd_2160_3840_25fps" \
     --views_per_layer 12 --layer_pitches '[0,30]' --start_yaw -90 --yaw_span 180
 ```
 
 <p align="left"><img src="docs/assets/inference-24-views-front-180.jpg" width="450" alt="Twenty-four target cameras distributed over two pitch layers along the frontal 180-degree arc"></p>
+
+### Sparse-View Video Input
+
+In addition to the source video, 4DAnyone accepts 1–4 synchronized reference videos of the same performance that provide appearance constraints from other angles.
+
+```bash
+python inference.py \
+    --video_path "source.mp4" \
+    --reference_video_paths '["ref1.mp4", "ref2.mp4", "ref3.mp4", "ref4.mp4"]' \
+    --output_dir "data/4danyone/sparse" \
+    --views_per_layer 24
+```
 
 ### Output Structure
 
@@ -145,7 +154,7 @@ Pass an existing output directory to view inference results:
 
 ```bash
 python app.py \
-    --output_dir "data/fdanyone/pexels/2785536-uhd_2160_3840_25fps" \
+    --output_dir "data/4danyone/pexels/2785536-uhd_2160_3840_25fps" \
     --server_port 7860
 ```
 
@@ -154,11 +163,21 @@ Choose a source video and a new output directory to run inference:
 ```bash
 python app.py \
     --video_path "data/source/pexels/2785536-uhd_2160_3840_25fps.mp4" \
-    --output_dir "data/fdanyone/pexels/2785536-uhd_2160_3840_25fps" \
+    --output_dir "data/4danyone/pexels/2785536-uhd_2160_3840_25fps" \
     --server_port 7860
 ```
 
-Open http://127.0.0.1:7860 in your browser. For a remote GPU server, first forward the port from your local computer:
+For sparse-view input, add `--reference_video_paths`:
+
+```bash
+python app.py \
+    --video_path "source.mp4" \
+    --reference_video_paths '["ref1.mp4", "ref2.mp4", "ref3.mp4", "ref4.mp4"]' \
+    --output_dir "data/4danyone/sparse" \
+    --server_port 7860
+```
+
+Open http://127.0.0.1:7860/ in your browser. For a remote GPU server, first forward the port from your local computer:
 
 ```bash
 ssh -N -L 7860:127.0.0.1:7860 user@gpu-host
@@ -168,9 +187,9 @@ https://github.com/user-attachments/assets/a51ec078-2970-4a37-9061-104211e1618d
 
 ## Reconstruction
 
-For 3DGS reconstruction, see the [nerfstudio guide](docs/nerfstudio.md).
+We provide a compact 4DGS training and viewer implementation. See the [4DGS guide](docs/4dgs.md) for details. Here are some training results:
 
-We will integrate an open-source 4DGS reconstruction method. Stay tuned!
+<p align="center"><img src="docs/assets/reconstruction.gif" width="100%" alt="4DGS reconstruction results for six scenes"></p>
 
 ## Citation
 
