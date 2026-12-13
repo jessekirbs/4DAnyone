@@ -4,6 +4,9 @@ Status, results and next steps. Newest first within each section. Code changes a
 
 ## Current status (2026-12-13)
 
+- Pod terminated after the v2 run; everything is on the Network Volume (EUR-IS-1). A new pod needs
+  only the apt, uv and `~/.bashrc` steps from [runpod.md](runpod.md).
+
 - New pod: RTX PRO 6000 Blackwell 96 GB with a Network Volume in EUR-IS-1, set up from
   `merge-upstream-4dgs` per [runpod.md](runpod.md). gsplat built and renders (`TORCH_CUDA_ARCH_LIST=12.0`).
 - Done: 24-view inference on `guitar_test_1.mp4` (1440×2560, 30 fps, 5.03 s). Generated faces are
@@ -72,10 +75,13 @@ code edit, and `config.json` lists both kinds together.
    streaks behind the chair) also appear at training cameras. Generated view 18 has a ghost of a second
    head behind the real one, which no single 3D model can match. Next: test whether more Gaussians
    (`gradient_threshold`) sharpen it; if not, cross-view disagreement is the limit.
-2. Running as `guitar_sparse_v2`: `--mask_weight 0.8` (from 0.4) for a tighter silhouette and
-   `--perceptual_start_step 50000` (from 75000) for sharpness.
-3. Needs a `FIXED` edit: `min_opacity` 0.005 → 0.02 (prune floaters), `gradient_threshold`
-   0.0002 → 0.0001 (more Gaussians for detail).
+2. Done, not yet reviewed: `guitar_sparse_v2` with `--mask_weight 0.8` (from 0.4) for a tighter
+   silhouette and `--perceptual_start_step 50000` (from 75000) for sharpness. Next: make the v2 review
+   bundle (dataset render + frames) and compare with v1.
+3. Paused: v3 = v2 flags plus `gradient_threshold` 0.0002 → 0.0001 (more Gaussians). It needs a
+   temporary `FIXED` edit: `sed -i 's/"gradient_threshold": 0.0002,/"gradient_threshold": 0.0001,/'
+   fdanyone/reconstruction/settings.py`, then `git checkout` that file once training starts. Later:
+   `min_opacity` 0.005 → 0.02 to prune floaters.
 4. More views: 48 views over three pitch layers (`--views_per_layer 16 --layer_pitches '[-10,15,35]'`)
    to constrain the legs and chair from above and below.
 5. Consistent masks via `--masks` (person, guitar and chair, or without the chair), e.g. from SAM 2.
