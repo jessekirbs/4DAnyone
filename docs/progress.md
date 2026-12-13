@@ -47,6 +47,32 @@ Status, results and next steps. Newest first within each section. Code changes a
   Fudan 4DGS + EasyVolcap and says it doesn't match yet. Check whether FreeTimeGS code is public
   if `reconstruct.py` falls short.
 
+### guitar_sparse 4DGS review (2026-12-13)
+
+Bundle in `data/review/guitar_sparse/` (not committed). Findings:
+
+- **Sharpness is lost in reconstruction, not generation.** Generated views (`view_06.png`) have a sharp
+  face and hands; the 4DGS render at the same resolution (704×1280) is softer, most on hands and legs.
+- **Training had plateaued.** L1 went 0.0154 (5–10k) → 0.0112 (70–75k) → 0.0114 (95–100k). More steps
+  alone won't help much. Gaussians peaked at 607k around 45k steps, pruned to 463k.
+- **Floaters:** thin green/magenta streaks around the legs and chair, mostly in side and back views.
+- **The chair is inconsistent.** Hidden from the front, but the generated side and back views show its
+  orange back and legs, so it ends up half-reconstructed. Dark jeans over a dark seat also make the
+  masks uncertain there, which matches the semi-transparent, loose lower body.
+- Generated back views invent detail (the guitar back is a flat orange slab).
+
+Experiments to try, cheapest first (all `DEFAULTS` in `config.json` are CLI options):
+
+1. `reconstruct.py render --trajectory dataset` and compare with the generated views per camera, to see
+   whether blur is underfitting or cross-view disagreement.
+2. Tighter silhouette and fewer floaters: higher `mask_weight` (0.4 → 0.8), higher `min_opacity`
+   (0.005 → 0.02).
+3. More detail: lower `gradient_threshold` (0.0002 → 0.0001) for more Gaussians; `perceptual_start_step`
+   earlier (75000 → 50000).
+4. More views: 48 views over three pitch layers (`--views_per_layer 16 --layer_pitches '[-10,15,35]'`)
+   to constrain the legs and chair from above and below.
+5. Consistent masks via `--masks` (person, guitar and chair, or without the chair), e.g. from SAM 2.
+
 ## Decisions
 
 - 2026-12-13: Use sparse-view reference videos for identity instead of a LoRA (no generator training
