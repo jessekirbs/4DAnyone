@@ -12,7 +12,7 @@ is made.
   never straight onto a working branch.
 - `add-devcontainer`: dev container, firewall and our docs. `merge-upstream-4dgs`: that work plus
   upstream's native 4DGS (`reconstruct.py`). New work branches from `merge-upstream-4dgs`.
-- Our own files are `CLAUDE.md`, `.devcontainer/` and `docs/{progress,runpod,wsl-gpu-notes}.md`, plus a
+- Our own files are `CLAUDE.md`, `.devcontainer/`, `tools/` and `docs/{progress,runpod,wsl-gpu-notes}.md`, plus a
   section in `docs/nerfstudio.md`. Keep other upstream files unchanged so merges stay clean.
 
 ## Where things run
@@ -34,6 +34,9 @@ is made.
 - 3DGS: Nerfstudio `splatfacto-perceptual`, see [docs/nerfstudio.md](docs/nerfstudio.md).
 - 4DGS: `reconstruct.py`, see [docs/4dgs.md](docs/4dgs.md). Output is `checkpoints/latest.npz`
   (format `4dgs-render/1`, native 4D Gaussians conditioned on time).
+- `tools/render_frames.py` renders chosen cameras at one timestamp from an `.npz`;
+  `tools/clean_4dgs.py` caps view-dependent color and can filter Gaussians. Both run on the local
+  4090 (`.venv` has gsplat; set `TORCH_CUDA_ARCH_LIST=8.9`).
 
 ## Conventions
 

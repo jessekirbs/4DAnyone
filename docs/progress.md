@@ -89,6 +89,17 @@ code edit, and `config.json` lists both kinds together.
    `min_opacity` 0.005 → 0.02 to prune floaters.
 4. More views: 48 views over three pitch layers (`--views_per_layer 16 --layer_pitches '[-10,15,35]'`)
    to constrain the legs and chair from above and below.
+4b. Done (2026-12-13), local cleanup of v1 with `tools/clean_4dgs.py`, checked with
+   `tools/render_frames.py` on the local 4090 (gsplat now installed in the dev container's `.venv`;
+   local renders match the pod's within 0.6/255). Findings:
+   - The streaks are mostly flat Gaussians on the body whose view-dependent (SH) color swings to
+     saturated extremes at angles few views constrain (e.g. rendered `[1.0, 0.0, 0.76]` with a dark base
+     color). Needle and isolation filters didn't help; isolation opened holes.
+   - `--max_color_swing 0.25` scales SH down on 4.4% of Gaussians: teal/magenta streaks mostly gone,
+     bright stray pixels near the knee 214 → 33, face sharpness 30 → 28 (camera 18), image change
+     0.6/255. `0.10` removes more but dulls the face (30 → 26).
+   - The knee spikes stay visible as dim grey lines: their shape is also wrong, so color capping alone
+     can't remove them. Training-side fixes (more views) are the likelier cure.
 5. Consistent masks via `--masks` (person, guitar and chair, or without the chair), e.g. from SAM 2.
 
 ## Decisions
