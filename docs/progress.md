@@ -61,14 +61,16 @@ Bundle in `data/review/guitar_sparse/` (not committed). Findings:
   masks uncertain there, which matches the semi-transparent, loose lower body.
 - Generated back views invent detail (the guitar back is a flat orange slab).
 
-Experiments to try, cheapest first (all `DEFAULTS` in `config.json` are CLI options):
+Experiments to try, cheapest first. Only the `DEFAULTS` in `fdanyone/reconstruction/settings.py` are
+CLI options; `FIXED` ones (`min_opacity`, `gradient_threshold`, densification and learning rates) need a
+code edit, and `config.json` lists both kinds together.
 
 1. `reconstruct.py render --trajectory dataset` and compare with the generated views per camera, to see
    whether blur is underfitting or cross-view disagreement.
-2. Tighter silhouette and fewer floaters: higher `mask_weight` (0.4 → 0.8), higher `min_opacity`
-   (0.005 → 0.02).
-3. More detail: lower `gradient_threshold` (0.0002 → 0.0001) for more Gaussians; `perceptual_start_step`
-   earlier (75000 → 50000).
+2. Running as `guitar_sparse_v2`: `--mask_weight 0.8` (from 0.4) for a tighter silhouette and
+   `--perceptual_start_step 50000` (from 75000) for sharpness.
+3. Needs a `FIXED` edit: `min_opacity` 0.005 → 0.02 (prune floaters), `gradient_threshold`
+   0.0002 → 0.0001 (more Gaussians for detail).
 4. More views: 48 views over three pitch layers (`--views_per_layer 16 --layer_pitches '[-10,15,35]'`)
    to constrain the legs and chair from above and below.
 5. Consistent masks via `--masks` (person, guitar and chair, or without the chair), e.g. from SAM 2.
