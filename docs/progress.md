@@ -6,9 +6,11 @@ Status, results and next steps. Newest first within each section. Code changes a
 
 - New pod: RTX PRO 6000 Blackwell 96 GB with a Network Volume in EUR-IS-1, set up from
   `merge-upstream-4dgs` per [runpod.md](runpod.md). gsplat built and renders (`TORCH_CUDA_ARCH_LIST=12.0`).
-- Running: 24-view inference on a new clip of the user's, `guitar_test_1.mp4` (1440×2560, 30 fps,
-  5.03 s), output in `data/4danyone/custom/guitar_test_1`.
-- Next: check face detail in the generated `videos/`, then the 4DGS smoke test.
+- Done: 24-view inference on `guitar_test_1.mp4` (1440×2560, 30 fps, 5.03 s). Generated faces are
+  sharp, but the profile doesn't quite match the real person.
+- Done: 4DGS smoke test (`--steps 2000`) works end to end. Shape good, very blurry, as expected that early.
+- Next: sparse-view inference with the user's 4 synchronized extra angles (`guitar_sparse`), then a
+  full 4DGS run on that result.
 - Upstream was merged on 2026-12-12 into `merge-upstream-4dgs`: native 4DGS (`reconstruct.py`,
   [4dgs.md](4dgs.md)), a browser viewer, the `data/4danyone/` result path and sparse-view input.
 - The October pod was terminated, which deleted all its outputs.
@@ -53,6 +55,8 @@ Status, results and next steps. Newest first within each section. Code changes a
 
 | Date | Run | Hardware | Result |
 |---|---|---|---|
+| 2026-12-13 | guitar_test_1, 4DGS smoke test, 2,000 steps | RTX PRO 6000 Blackwell | 111 s (about 56 ms/step), 285,453 Gaussians, peak 1.5 GB. Orbit render: good shape, blurry face. |
+| 2026-12-13 | guitar_test_1 (new clip), 24 views, inference | RTX PRO 6000 Blackwell | Generated views sharp, including faces; profile identity off. |
 | 2026-10-24 | Guitarist clip (user's footage), 48 views + 3DGS | RTX 6000 Ada | 60 min inference, 14.5 min splat training. Looked good overall, face soft. Lost with the pod. |
 | 2026-10-24 | 7017803, 24 views, frame 0, splatfacto-perceptual | RTX 6000 Ada | 33 min inference, about 15 min training, 111,057 Gaussians. Details in [nerfstudio.md](nerfstudio.md). Lost with the pod. |
 | 2026-10-24 | 7017803, 6 views, inference only | RTX 6000 Ada | Generation 2.8 min, whole pipeline 8.2 min, peak allocated 21.91 GB. Details in [runpod.md](runpod.md). |
