@@ -9,8 +9,9 @@ Status, results and next steps. Newest first within each section. Code changes a
 - Done: 24-view inference on `guitar_test_1.mp4` (1440×2560, 30 fps, 5.03 s). Generated faces are
   sharp, but the profile doesn't quite match the real person.
 - Done: 4DGS smoke test (`--steps 2000`) works end to end. Shape good, very blurry, as expected that early.
-- Next: sparse-view inference with the user's 4 synchronized extra angles (`guitar_sparse`), then a
-  full 4DGS run on that result.
+- Done: sparse-view inference `guitar_sparse` (source `guitar_test_1` plus 4 synchronized angles,
+  `guitar_test_2`–`5`). Profile identity visibly better than without references.
+- Running: full 4DGS (100,000 steps) on `guitar_sparse`, output `data/4dgs/custom/guitar_sparse`.
 - Upstream was merged on 2026-12-12 into `merge-upstream-4dgs`: native 4DGS (`reconstruct.py`,
   [4dgs.md](4dgs.md)), a browser viewer, the `data/4danyone/` result path and sparse-view input.
 - The October pod was terminated, which deleted all its outputs.
@@ -47,6 +48,9 @@ Status, results and next steps. Newest first within each section. Code changes a
 
 ## Decisions
 
+- 2026-12-13: Use sparse-view reference videos for identity instead of a LoRA (no generator training
+  code is released). Wan 3.0 can't replace the base model: it's API-only, and 4DAnyone is a
+  Wan2.2 5B fine-tune that would need retraining by upstream.
 - 2026-12-12: Use upstream's `reconstruct.py` for 4DGS (dropped the earlier hustvl/4DGaussians idea,
   which predated upstream's release). Unity over Unreal for playback.
 - 2026-10-24: Run all GPU work on Runpod; local WSL inference is parked.
@@ -55,6 +59,7 @@ Status, results and next steps. Newest first within each section. Code changes a
 
 | Date | Run | Hardware | Result |
 |---|---|---|---|
+| 2026-12-13 | guitar_sparse: guitar_test_1 + 4 reference angles, 24 views, inference | RTX PRO 6000 Blackwell | 24.2 min, peak allocated 21.9 GB. Profile identity better than guitar_test_1. |
 | 2026-12-13 | guitar_test_1, 4DGS smoke test, 2,000 steps | RTX PRO 6000 Blackwell | 111 s (about 56 ms/step), 285,453 Gaussians, peak 1.5 GB. Orbit render: good shape, blurry face. |
 | 2026-12-13 | guitar_test_1 (new clip), 24 views, inference | RTX PRO 6000 Blackwell | Generated views sharp, including faces; profile identity off. |
 | 2026-10-24 | Guitarist clip (user's footage), 48 views + 3DGS | RTX 6000 Ada | 60 min inference, 14.5 min splat training. Looked good overall, face soft. Lost with the pod. |
