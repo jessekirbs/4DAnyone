@@ -2,14 +2,16 @@
 
 Status, results and next steps. Newest first within each section. Code changes are in git history.
 
-## Current status (2026-12-12)
+## Current status (2026-12-13)
 
-- Upstream merged on branch `merge-upstream-4dgs` (pushed to the fork). It adds native 4DGS
-  (`reconstruct.py`, [4dgs.md](4dgs.md)), a browser viewer, the `data/4danyone/` result path and
-  sparse-view input.
-- **No Runpod pod or results exist.** The October pod was terminated, which deleted all its
-  outputs. Only splat `.ply` files downloaded to Windows at the time may survive.
-- Next: a new pod, then 4DGS on the 7017803 clip, in parallel with Unity playback work.
+- New pod: RTX PRO 6000 Blackwell 96 GB with a Network Volume in EUR-IS-1, set up from
+  `merge-upstream-4dgs` per [runpod.md](runpod.md). gsplat built and renders (`TORCH_CUDA_ARCH_LIST=12.0`).
+- Running: 24-view inference on a new clip of the user's, `guitar_test_1.mp4` (1440×2560, 30 fps,
+  5.03 s), output in `data/4danyone/custom/guitar_test_1`.
+- Next: check face detail in the generated `videos/`, then the 4DGS smoke test.
+- Upstream was merged on 2026-12-12 into `merge-upstream-4dgs`: native 4DGS (`reconstruct.py`,
+  [4dgs.md](4dgs.md)), a browser viewer, the `data/4danyone/` result path and sparse-view input.
+- The October pod was terminated, which deleted all its outputs.
 
 ## Next steps
 

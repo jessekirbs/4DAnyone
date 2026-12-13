@@ -2,7 +2,8 @@
 
 Working notes for running `inference.py` on a rented RunPod GPU, written 2026-10-23.
 **Status: working** (verified 2026-10-24 on an RTX 6000 Ada 48 GB pod; see
-[First run](#first-run-2026-10-24)).
+[First run](#first-run-2026-10-24)). Setup with 4DGS was redone on 2026-12-13 on an RTX PRO 6000
+Blackwell 96 GB pod with a Network Volume; 4DGS training on it is not yet verified.
 
 ## Why RunPod
 
@@ -16,14 +17,27 @@ the benchmark in [inference_performance.md](inference_performance.md).
 
 | | |
 |---|---|
-| GPU | 48 GB card preferred (L40S, RTX 6000 Ada, A6000); 4090 / 5090 also fine |
+| GPU | 48 GB card preferred (L40S, RTX 6000 Ada, A6000, RTX PRO 6000 Blackwell); 4090 / 5090 also fine |
 | CUDA | filter for **12.8 or newer** (torch 2.8 wheels in `requirements.txt` are cu128) |
-| Template | any recent "RunPod PyTorch"; the venv installs its own torch |
-| Volume disk | about **80 GB** at `/workspace` (models 21 GB, venv about 10 GB, outputs) |
-| Access | "SSH over exposed TCP", with your public key added under Settings → SSH Public Keys |
+| Template | official "Runpod PyTorch" whose image has **CUDA 12.x `nvcc`** (check `nvcc --version`); the venv installs its own torch |
+| Storage | a **Network Volume** of about 100 GB (preferred), or a volume disk of about 80 GB, at `/workspace` (models 21 GB, venv about 10 GB, outputs) |
+| Access | Edit Template: **SSH terminal access** on and **22** under exposed TCP ports; your public key added under Settings → SSH Public Keys *before* deploying |
 
-Only `/workspace` survives a pod restart. A Network Volume survives terminating the pod but is
-tied to one region.
+Only `/workspace` survives a pod restart; `~/.bashrc`, apt packages and `uv` (in `~/.local`) don't,
+so rerun the first three blocks of [Setup](#setup) after a restart. A Network Volume also survives
+terminating the pod, but is tied to one region: create it under Storage, then deploy the pod from it
+so the GPU is in the same datacenter. Terminating a pod without one deletes all results (that's how
+the October results were lost).
+
+The 4DGS step compiles CUDA code (gsplat and `fdanyone/reconstruction/kernels.py`) with the image's
+`nvcc`, and torch refuses to build when its major version differs from torch's CUDA 12.8. The default
+template offered on 2026-12-13 said "CUDA 13.2", but the deployed image still had `nvcc` 12.8, so check
+on the pod. If it reports 13.x, install `cuda-toolkit-12-8` from NVIDIA's apt repository and set
+`CUDA_HOME=/usr/local/cuda-12.8` with its `bin` first on `PATH`.
+
+Creating a Network Volume once kept failing with "Volume not found, it may have been deleted" right
+after it said it was created. The cause wasn't confirmed; a low account balance is the first thing
+to check, since Runpod terminates volumes it can't bill.
 
 The dev container (`.devcontainer/`) isn't used on the pod. Its outbound firewall is for local
 development and isn't needed here.
@@ -42,27 +56,75 @@ newest version the driver supports, not the one in use; the cu128 torch wheels r
   After a restart the IP and port change, so copy the command from the Connect tab again.
 - From Windows PowerShell, pass the key explicitly:
   `ssh root@<ip> -p <port> -i $env:USERPROFILE\.ssh\id_ed25519`.
+- Use the Connect tab's "SSH over exposed TCP" command (`root@<ip> -p <port>`), not the
+  `ssh.runpod.io` proxy one: the proxy gives a shell but doesn't support `scp`.
+- **`bash: line 1: .SMPLX_NEUTRAL.npz: command not found`** when uploading: the line started with
+  `ssh` instead of `scp`, so the pod tried to run the file name as a command. Uploads use `scp` with
+  a capital `-P <port>` (same number as `ssh -p`) and `root@<ip>:<folder>` with a colon.
 
 ## Setup
 
+Check the pod first: GPU, `nvcc` (must be 12.x, see above) and free space.
+
 ```bash
-apt-get update && apt-get install -y ffmpeg git-lfs libgl1 libglib2.0-0 python3.11-tk
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+nvcc --version | tail -2
+df -h /workspace
+```
+
+```bash
+apt-get update && apt-get install -y ffmpeg git-lfs libgl1 libglib2.0-0 python3.11-tk tmux
 curl -LsSf https://astral.sh/uv/install.sh | sh && source $HOME/.local/bin/env
 
+# TORCH_CUDA_ARCH_LIST matches the GPU: 8.9 Ada (RTX 6000 Ada, L40S, 4090), 8.6 A6000,
+# 12.0 Blackwell (RTX PRO 6000 Blackwell, 5090), 9.0 H100, 8.0 A100.
+cat >> ~/.bashrc <<'EOF'
+export HF_HOME=/workspace/.cache/huggingface UV_CACHE_DIR=/workspace/.cache/uv
+export TORCH_EXTENSIONS_DIR=/workspace/.cache/torch_extensions TORCH_CUDA_ARCH_LIST=12.0
+EOF
+source ~/.bashrc
+
 cd /workspace
-git clone -b add-devcontainer https://github.com/jessekirbs/4DAnyone.git
+git clone -b merge-upstream-4dgs https://github.com/jessekirbs/4DAnyone.git
 cd 4DAnyone
 git submodule update --init third_party/GVHMR
 
-export HF_HOME=/workspace/.cache/huggingface UV_CACHE_DIR=/workspace/.cache/uv
 uv venv --python 3.11 .venv
 uv pip install --python .venv/bin/python -r requirements.txt -r requirements-gui.txt
 source .venv/bin/activate
+uv pip install --python .venv/bin/python --no-build-isolation -r requirements-4dgs.txt
 
 python scripts/download_model.py     # about 21 GB
 python scripts/download_example.py
 python -c "import torch; print(torch.cuda.get_device_name(), torch.cuda.is_available())"
 ```
+
+Run long steps inside `tmux new -s run` (reattach with `tmux attach -t run`); closing the SSH
+window kills anything running in it. A reconnected shell needs
+`cd /workspace/4DAnyone && source .venv/bin/activate` again.
+
+The `requirements-4dgs.txt` line builds gsplat's CUDA kernels from source and prints nothing while
+it does (expect 5 to 20 min; `nvcc`/`cicc` in `top` means it's working). Check that the kernels
+run on this GPU; a wrong `TORCH_CUDA_ARCH_LIST` imports fine but fails here with
+`no kernel image is available`:
+
+```bash
+python - <<'EOF'
+import torch
+from gsplat import rasterization
+n, d = 1000, "cuda"
+means = torch.randn(n, 3, device=d) * 0.5 + torch.tensor([0, 0, 3.0], device=d)
+quats = torch.nn.functional.normalize(torch.randn(n, 4, device=d), dim=-1)
+scales, opacities = torch.full((n, 3), 0.02, device=d), torch.full((n,), 0.8, device=d)
+colors = torch.rand(n, 3, device=d)
+viewmat = torch.eye(4, device=d)[None]
+K = torch.tensor([[300.0, 0, 128], [0, 300.0, 128], [0, 0, 1]], device=d)[None]
+img, alpha, _ = rasterization(means, quats, scales, opacities, colors, viewmat, K, 256, 256)
+print("render ok", tuple(img.shape), "coverage", round(alpha.mean().item(), 3))
+EOF
+```
+
+It printed `render ok (1, 256, 256, 3) coverage 0.253` on the Blackwell pod.
 
 `python3.11-tk` is needed because GVHMR's `hmr4d/utils/body_model/body_model.py` has a stray
 `from turtle import forward`, and `turtle` imports `tkinter`. Without it, GVHMR preprocessing
@@ -80,7 +142,7 @@ Download, or `docker cp <container>:/workspaces/4DAnyone/models/body_models/smpl
 or use the copy from the original SMPL-X download. Then, from PowerShell:
 
 ```powershell
-ssh root@<ip> -p <port> -i $env:USERPROFILE\.ssh\id_ed25519 "mkdir -p /workspace/4DAnyone/models/body_models/smplx"
+ssh root@<ip> -p <port> -i $env:USERPROFILE\.ssh\id_ed25519 "mkdir -p /workspace/4DAnyone/models/body_models/smplx /workspace/4DAnyone/data/source/custom"
 scp -P <port> -i $env:USERPROFILE\.ssh\id_ed25519 .\SMPLX_NEUTRAL.npz root@<ip>:/workspace/4DAnyone/models/body_models/smplx/
 ```
 
@@ -89,6 +151,31 @@ Then, on the pod:
 ```bash
 python scripts/download_smplx.py     # finds the file and creates the GVHMR links
 ```
+
+## Custom clip
+
+Requirements are in the README's "Custom Data" section: one person, steady camera, 9:16 portrait,
+1080p or more. The model uses 121 frames (4.0 s at 30 fps); `--start_time <s>` picks where they
+start. Upload from PowerShell (the `mkdir` from the SMPL-X step also creates `data/source/custom`):
+
+```powershell
+scp -P <port> -i $env:USERPROFILE\.ssh\id_ed25519 .\<clip>.mp4 root@<ip>:/workspace/4DAnyone/data/source/custom/
+```
+
+Check it on the pod, then run inference in tmux:
+
+```bash
+ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,duration \
+  data/source/custom/<clip>.mp4
+
+mkdir -p data/4danyone    # tee can't create the log otherwise
+python inference.py --video_path data/source/custom/<clip>.mp4 \
+  --output_dir data/4danyone/custom/<clip> --views_per_layer 24 \
+  2>&1 | tee data/4danyone/<clip>.log
+```
+
+Before reconstructing, copy a couple of `videos/NN.mp4` to Windows with `scp` and check face
+detail: softness already present there comes from generation, not from the splat.
 
 ## Test run
 
