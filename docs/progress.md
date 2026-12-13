@@ -75,9 +75,14 @@ code edit, and `config.json` lists both kinds together.
    streaks behind the chair) also appear at training cameras. Generated view 18 has a ghost of a second
    head behind the real one, which no single 3D model can match. Next: test whether more Gaussians
    (`gradient_threshold`) sharpen it; if not, cross-view disagreement is the limit.
-2. Done, not yet reviewed: `guitar_sparse_v2` with `--mask_weight 0.8` (from 0.4) for a tighter
-   silhouette and `--perceptual_start_step 50000` (from 75000) for sharpness. Next: make the v2 review
-   bundle (dataset render + frames) and compare with v1.
+2. Done: `guitar_sparse_v2` with `--mask_weight 0.8` (from 0.4) and `--perceptual_start_step 50000`
+   (from 75000). **No visible improvement over v1.** Final L1 0.0113 vs 0.0115, face sharpness 38 vs 42
+   (camera 06) and 32 vs 33 (camera 18), same knee spikes and chair streaks. It grew 630k Gaussians
+   (peak 839k) vs 463k and took 7,768 s vs 6,430 s. Bundle in `data/review/v2/`, comparisons in
+   `data/review/cmp3_*.jpg` (generated | v1 | v2).
+   Takeaway: 36% more Gaussians gave no extra sharpness, which points to cross-view disagreement,
+   not capacity, as the limit. That makes v3 (`gradient_threshold`) less promising than more views,
+   better masks or cleaning floaters from the trained model.
 3. Paused: v3 = v2 flags plus `gradient_threshold` 0.0002 → 0.0001 (more Gaussians). It needs a
    temporary `FIXED` edit: `sed -i 's/"gradient_threshold": 0.0002,/"gradient_threshold": 0.0001,/'
    fdanyone/reconstruction/settings.py`, then `git checkout` that file once training starts. Later:
