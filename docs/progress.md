@@ -65,8 +65,13 @@ Experiments to try, cheapest first. Only the `DEFAULTS` in `fdanyone/reconstruct
 CLI options; `FIXED` ones (`min_opacity`, `gradient_threshold`, densification and learning rates) need a
 code edit, and `config.json` lists both kinds together.
 
-1. `reconstruct.py render --trajectory dataset` and compare with the generated views per camera, to see
-   whether blur is underfitting or cross-view disagreement.
+1. Done: `reconstruct.py render --trajectory dataset` (frame index = camera × 121 + time). Even from its
+   own training cameras the model is blurrier than the generated views: face-crop sharpness (variance
+   of the Laplacian) 42 vs 106 for camera 06, 33 vs 77 for camera 18. So it underfits the training
+   views; the blur is not only from novel viewpoints. Floaters (white spikes at the knee, green/purple
+   streaks behind the chair) also appear at training cameras. Generated view 18 has a ghost of a second
+   head behind the real one, which no single 3D model can match. Next: test whether more Gaussians
+   (`gradient_threshold`) sharpen it; if not, cross-view disagreement is the limit.
 2. Running as `guitar_sparse_v2`: `--mask_weight 0.8` (from 0.4) for a tighter silhouette and
    `--perceptual_start_step 50000` (from 75000) for sharpness.
 3. Needs a `FIXED` edit: `min_opacity` 0.005 → 0.02 (prune floaters), `gradient_threshold`
